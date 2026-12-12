@@ -90,7 +90,7 @@ dtoverlay=tpm-slb9670
     dtoverlay=tpm-slb9670
     ```
   - Exposes `/dev/tpm0` and `/dev/tpmrm0` (resource manager).
-  - Managed with `tpm2-tools` (`tpm2_getrandom`, `tpm2_getcap`, etc.) and usable for hardware-backed TLS/SSH/MQTT keys or LUKS key sealing.
+  - Install user-space tooling via `sudo apt install -y tpm2-tools` *(not pre-installed on stock Raspberry Pi OS; also installs `tpm-udev` and `libtss2-*`)*, giving you `tpm2_getrandom`, `tpm2_getcap`, and TPM-backed TLS/SSH/MQTT keys or LUKS key sealing.
 
 ### 2.5 Power Supply — Mean Well IRM-30-5ST
 

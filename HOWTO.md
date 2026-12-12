@@ -216,6 +216,7 @@ sudo ./install.sh
   7. **Hardware** (hold either button to open the **Hardware Submenu**: TPM chip/version, TPM firmware & persistent key count, live TPM hardware RNG hex sample, RS485 device/VID:PID, RS485 baud & idle/in-use status, and `Back`)
   8. **System Power** (hold either button to open the safe `Cancel` / `Reboot Pi` / `Shutdown Pi` submenu)
 - **Hold either button:** Opens submenus on the Hardware/Power pages, confirms selections, or forces an immediate refresh on stat pages.
+- **Auto-sleep (`30 s`):** After 30 seconds of inactivity, the LCD turns off and stat polling pauses to save power. Press either button to wake it back up (the wake press won't accidentally change pages or trigger an action).
 
 ### Checking Service Logs
 ```bash
@@ -276,6 +277,12 @@ if client.connect():
 ```
 
 ### Example 3 — Use the LetsTrust TPM 2.0 (SLB 9670)
+`tpm2-tools` is **not** installed by default on Raspberry Pi OS — install it via `apt` first (this is already handled automatically if you ran `install.sh`):
+
+```bash
+sudo apt install -y tpm2-tools
+```
+
 With `tpm2-tools` installed and `dtoverlay=tpm-slb9670` enabled, `/dev/tpmrm0` is ready for hardware-backed security:
 
 ```bash

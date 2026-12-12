@@ -37,6 +37,7 @@ log = logging.getLogger("rowanberry")
 REFRESH_INTERVAL_SECS = 2.0
 SCROLL_INTERVAL_SECS = 0.45
 SPLASH_DURATION_SECS = 2.5
+IDLE_TIMEOUT_SECS = 30.0
 LCD_WIDTH = 16
 
 
@@ -113,6 +114,7 @@ class RowanBerryUI:
             on_select=lambda: self.events.put("SELECT"),
         )
         self.running = True
+        self.sleeping = False
 
     def _drain_events(self) -> None:
         while True:
@@ -133,7 +135,27 @@ class RowanBerryUI:
                 pass
         self._drain_events()
 
+    def _sleep(self) -> None:
+        if self.sleeping:
+            return
+        log.info("No input for %.0fs — turning display off", IDLE_TIMEOUT_SECS)
+        self.lcd.display_on(False)
+        self.sleeping = True
+
+    def _wake(self) -> None:
+        if not self.sleeping:
+            return
+        log.info("Button pressed — waking display")
+        self.sleeping = False
+        self.lcd.display_on(True)
+        self.engine.refresh()
+        self.lcd.write(*self.engine.render())
+
     def _handle_event(self, event: str) -> None:
+        if self.sleeping:
+            self._wake()
+            self._drain_events()
+            return
         log.info(
             "Button: %s (menu=%s, idx=%d)",
             event,
@@ -170,19 +192,29 @@ class RowanBerryUI:
         self.engine.refresh()
         self.lcd.write(*self.engine.render())
 
-        last_refresh = time.monotonic()
-        last_scroll = time.monotonic()
+        last_activity = time.monotonic()
+        last_refresh = last_activity
+        last_scroll = last_activity
 
         while self.running:
             try:
                 event = self.events.get(timeout=0.1)
                 self._handle_event(event)
-                last_refresh = time.monotonic()
-                last_scroll = time.monotonic()
+                now = time.monotonic()
+                last_activity = now
+                last_refresh = now
+                last_scroll = now
             except queue.Empty:
                 pass
 
             now = time.monotonic()
+            if self.sleeping:
+                continue
+
+            if now - last_activity >= IDLE_TIMEOUT_SECS:
+                self._sleep()
+                continue
+
             if now - last_refresh >= REFRESH_INTERVAL_SECS:
                 self.engine.refresh()
                 self.lcd.write(*self.engine.render())
