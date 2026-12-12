@@ -22,6 +22,10 @@ This guide walks through converting an orphaned **Rowan Energy SmartMiner** (DIN
 ## Step 1: Remove & Back Up the Original SD Card (Recommended)
 
 > **Tip (No full teardown required):** You don't need to disassemble the DIN enclosure just to reach the microSD card. Look on the **side of the case** for a silver *"authentic"* tamper/serial sticker; the Raspberry Pi's microSD card slot is directly underneath it.
+> Tamper sticker             |  Removed
+> :-------------------------:|:-------------------------:
+>  <img alt="image" src="https://github.com/user-attachments/assets/50bd4ca3-ebe0-4483-b4d7-64426433733d" /> |  <img width="591" height="542" alt="image" src="https://github.com/user-attachments/assets/af064c67-f712-410e-9414-2bcf8af8f10f" />
+
 
 After isolating power, peel back the silver label on the side, remove the internal 16 GB microSD card, and keep it untouched (or take a raw backup image first).
 
