@@ -2,6 +2,8 @@
 
 Hardware documentation, reverse-engineering notes, and open-source repurposing toolkit for the **Rowan Energy SmartMiner**, a DIN-rail mounted Raspberry Pi 4 appliance left orphaned after the collapse of Rowan Energy.
 
+<img width="1204" height="1600" src="https://github.com/user-attachments/assets/7f248238-0ad1-4fb2-b470-45d26b3c4952" />
+
 ---
 
 ## Background
