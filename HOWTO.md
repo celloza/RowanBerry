@@ -1,4 +1,4 @@
-# RowanBerry — How to Repurpose a Rowan Energy SmartMiner
+# RowanBerry: How to Repurpose a Rowan Energy SmartMiner
 
 This guide walks through converting an orphaned **Rowan Energy SmartMiner** (DIN-rail mounted Raspberry Pi 4) into a clean, self-hosted Raspberry Pi OS appliance with working access to its built-in **Waveshare LCD1602 I2C display**, **front-panel buttons**, **Waveshare USB-to-RS485 converter**, and **LetsTrust TPM 2.0**.
 
@@ -21,17 +21,17 @@ This guide walks through converting an orphaned **Rowan Energy SmartMiner** (DIN
 
 ## Step 1: Remove & Back Up the Original SD Card (Recommended)
 
-> **Tip — No full teardown required:** You don't need to disassemble the DIN enclosure just to reach the microSD card. Look on the **side of the case** for a silver *"authentic"* tamper/serial sticker — the Raspberry Pi's microSD card slot is directly underneath it.
+> **Tip (No full teardown required):** You don't need to disassemble the DIN enclosure just to reach the microSD card. Look on the **side of the case** for a silver *"authentic"* tamper/serial sticker; the Raspberry Pi's microSD card slot is directly underneath it.
 
 After isolating power, peel back the silver label on the side, remove the internal 16 GB microSD card, and keep it untouched (or take a raw backup image first).
 
 > **Read-only warning:** Many units experienced an unclean power-off when decommissioned, which can leave minor FAT corruption on `bootfs`. Always treat the original card as **read-only**.
 
-### Option A — ImageUSB / Win32DiskImager (Windows GUI)
+### Option A: ImageUSB / Win32DiskImager (Windows GUI)
 - Use **ImageUSB** or **Win32DiskImager** to save a raw backup image of the SD card to your PC.
 - *(Note: ImageUSB saves a `.bin` file with a 512-byte PassMark header and images the full 16 GB capacity, including unallocated space.)*
 
-### Option B — Fast Used-Space Backup via PowerShell (Windows)
+### Option B: Fast Used-Space Backup via PowerShell (Windows)
 The stock Rowan image only uses the first **~3.52 GB** of the 16 GB card (`512 MB` `bootfs` + `~3.01 GB` `rootfs`). In an **Administrator PowerShell** window (verify the disk number first with `Get-Disk`):
 
 ```powershell
@@ -49,7 +49,7 @@ $dst.Close(); $src.Close()
 Write-Host "Done!"
 ```
 
-### Option C — Linux / macOS
+### Option C: Linux / macOS
 ```bash
 # Replace /dev/sdX with your SD card device (check with lsblk)
 sudo dd if=/dev/sdX of=rowan-smartminer.img bs=4M status=progress conv=fsync
@@ -69,7 +69,7 @@ sudo dd if=/dev/sdX of=rowan-smartminer.img bs=4M status=progress conv=fsync
 Insert your **new** spare microSD card and open **Raspberry Pi Imager**:
 
 1. **Raspberry Pi Device:** Select the exact model printed on your Pi's PCB (or **No filtering**). The SmartMiner runs a 64-bit capable Raspberry Pi (`arm_64bit=1`).
-2. **Operating System:** Select **Raspberry Pi OS Lite (64-bit)** — headless, lightweight, and matches the 64-bit architecture used by the stock image.
+2. **Operating System:** Select **Raspberry Pi OS Lite (64-bit)**. It is headless, lightweight, and matches the 64-bit architecture used by the stock image.
 3. **OS Customisation ("Edit Settings"):**
    - **Hostname:** e.g. `rowan-pi` or `din-monitor`
    - **Username & Password:** Set a custom username and strong password (avoid `pi`).
@@ -97,9 +97,9 @@ dtoverlay=tpm-slb9670
 
 - **`dtparam=i2c_arm=on`**: Enables I2C1 for the **Waveshare LCD1602 I2C** display (`0x3E`).
 - **`dtparam=spi=on` + `dtoverlay=tpm-slb9670`**: Enables SPI0 and loads the Linux kernel driver for the **LetsTrust TPM 2.0** module (`/dev/tpm0`, `/dev/tpmrm0`).
-- **USB-to-RS485 & Buttons:** No `config.txt` changes needed — Linux includes built-in FTDI serial drivers (`/dev/ttyUSB0`) for the Waveshare USB TO RS485 module, and the front-panel buttons use `GPIO14` (Pin 8) and `GPIO15` (Pin 10) with common ground on Pin 14.
+- **USB-to-RS485 & Buttons:** No `config.txt` changes needed. Linux includes built-in FTDI serial drivers (`/dev/ttyUSB0`) for the Waveshare USB TO RS485 module, and the front-panel buttons use `GPIO14` (Pin 8) and `GPIO15` (Pin 10) with common ground on Pin 14.
   - **Important:** Do **not** enable the serial console / `enable_uart=1` on UART0 (and keep `serial-getty@ttyAMA0.service` masked/disabled), as `GPIO14`/`GPIO15` are wired to the front-panel buttons.
-  - **Optional SD card longevity tip:** The stock image also runs `log2ram` to keep `/var/log` in RAM and reduce microSD write wear — worth installing if you plan to run the unit 24/7 on a DIN rail.
+  - **Optional SD card longevity tip:** The stock image also runs `log2ram` to keep `/var/log` in RAM and reduce microSD write wear, which is worth installing if you plan to run the unit 24/7 on a DIN rail.
 
 Safely eject the SD card, insert it into the Raspberry Pi, and power on the unit.
 
@@ -187,9 +187,9 @@ gpiomon -c gpiochip0 --bias=pull-up 14 15
 ## Step 5 (Optional): Install the RowanBerry LCD Vitals Menu
 
 > [!NOTE]
-> This step is completely **optional** — once Step 4 is complete, you already have a clean Raspberry Pi 4 with working I2C, SPI, TPM 2.0, RS485, and GPIO buttons ready for any software you want to run.
+> This step is completely **optional**. Once Step 4 is complete, you already have a clean Raspberry Pi 4 with working I2C, SPI, TPM 2.0, RS485, and GPIO buttons ready for any software you want to run.
 >
-> The included RowanBerry service simply adds a lightweight starter menu on the 16×2 LCD (vitals, TPM/RS485 status, and power actions). You can modify, reorder, or extend the menu as you see fit by editing `build_menu()` in [`app/rowanberry_ui.py`](app/rowanberry_ui.py) — or skip this step entirely and build your own application.
+> The included RowanBerry service simply adds a lightweight starter menu on the 16×2 LCD (vitals, TPM/RS485 status, and power actions). You can modify, reorder, or extend the menu as you see fit by editing `build_menu()` in [`app/rowanberry_ui.py`](app/rowanberry_ui.py), or skip this step entirely and build your own application.
 
 To install the starter menu, SSH into your Pi, clone this repository, and run the included installer:
 
@@ -200,7 +200,7 @@ sudo ./install.sh
 ```
 
 ### What `install.sh` Does
-1. Installs required `apt` packages (`i2c-tools`, `gpiod`, `python3-smbus`, `python3-gpiozero`, `python3-lgpio`, `tpm2-tools`) — no `pip` or virtualenv friction.
+1. Installs required `apt` packages (`i2c-tools`, `gpiod`, `python3-smbus`, `python3-gpiozero`, `python3-lgpio`, `tpm2-tools`), with no `pip` or virtualenv friction.
 2. Enables I2C (`i2c-dev`), SPI, and `dtoverlay=tpm-slb9670` in `config.txt`, and masks `serial-getty@ttyAMA0.service` so `GPIO14`/`GPIO15` stay free for the front-panel buttons.
 3. Installs the Python app from `app/` to `/opt/rowanberry/`.
 4. Installs, enables, and starts `rowanberry-lcd.service` (auto-starts on every boot).
@@ -228,7 +228,7 @@ journalctl -u rowanberry-lcd.service -f
 
 ## Usage & Customisation Examples
 
-### Example 1 — Add a Custom Page or Submenu to the LCD
+### Example 1: Add a Custom Page or Submenu to the LCD
 Because the menu is declarative ([`app/menu.py`](app/menu.py)), adding your own live readout or nested submenu is just a few lines inside `build_menu()` in [`app/rowanberry_ui.py`](app/rowanberry_ui.py):
 
 ```python
@@ -253,7 +253,7 @@ After editing `/opt/rowanberry/rowanberry_ui.py`, restart the service:
 sudo systemctl restart rowanberry-lcd.service
 ```
 
-### Example 2 — Read a Modbus RTU Meter over the Internal RS485 Port
+### Example 2: Read a Modbus RTU Meter over the Internal RS485 Port
 The built-in **Waveshare USB TO RS485** (FTDI FT232R) handles TX/RX direction automatically and appears at `/dev/ttyUSB0`. Example polling voltage (`register 0`) and active power (`register 12`) from an **Eastron SDM230** single-phase meter (the same meter the stock Rowan firmware polled):
 
 ```bash
@@ -276,8 +276,8 @@ if client.connect():
     client.close()
 ```
 
-### Example 3 — Use the LetsTrust TPM 2.0 (SLB 9670)
-`tpm2-tools` is **not** installed by default on Raspberry Pi OS — install it via `apt` first (this is already handled automatically if you ran `install.sh`):
+### Example 3: Use the LetsTrust TPM 2.0 (SLB 9670)
+`tpm2-tools` is **not** installed by default on Raspberry Pi OS, so install it via `apt` first (this is already handled automatically if you ran `install.sh`):
 
 ```bash
 sudo apt install -y tpm2-tools

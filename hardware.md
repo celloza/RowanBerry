@@ -1,4 +1,4 @@
-# RowanBerry — Hardware Reference
+# RowanBerry: Hardware Reference
 
 This document tracks the physical hardware, interfaces, pinouts, and software/driver requirements for the repurposed **Rowan SmartMiner** DIN-rail unit.
 
@@ -11,7 +11,7 @@ This document tracks the physical hardware, interfaces, pinouts, and software/dr
 | Attribute | Value |
 | :--- | :--- |
 | **Form Factor** | DIN-rail mounted enclosure |
-| **SBC** | **Raspberry Pi 4 Model B Rev 1.5 — 4 GB RAM** (64-bit ARM, USB-C power port) |
+| **SBC** | **Raspberry Pi 4 Model B Rev 1.5 (4 GB RAM)** (64-bit ARM, USB-C power port) |
 | **Storage** | 16 GB microSD (`MBR` · Partition 1: `512 MB` FAT32 `bootfs`, Partition 2: `~3.01 GB` `ext4` `rootfs`, `PARTUUID=7788c428-02`). Accessible externally by peeling the silver *"authentic"* serial sticker on the side of the DIN enclosure. |
 | **Original OS** | Raspberry Pi OS Bookworm 64-bit (Dec 2023 image; `/boot/firmware` layout) |
 | **Power Supply** | **Mean Well IRM-30-5ST** (`5 V DC / 6 A / 30 W` encapsulated AC-DC, screw-terminal style, `85–305 V AC` input) |
@@ -40,8 +40,8 @@ dtoverlay=tpm-slb9670
 - **Controller:** **AiP31068** (or AiP31068L).
   - *Important:* Unlike common PCF8574 I2C backpack LCDs (`0x27` / `0x3F`), the AiP31068 speaks native I2C and is **not** compatible with standard PCF8574 libraries.
 - **I2C Addressing (Verified via `i2cdetect -y 1`):**
-  - **LCD Controller:** **`0x3E`** (7-bit) / `0x7C` (8-bit write) — fixed address.
-  - **Backlight / RGB Driver:** **None** — only `0x3E` appears on I2C1, confirming this is the monochrome Waveshare LCD1602 I2C variant (backlight is hardwired on, no separate PCA9633/SN3193 RGB controller).
+  - **LCD Controller:** **`0x3E`** (7-bit) / `0x7C` (8-bit write), fixed address.
+  - **Backlight / RGB Driver:** **None.** Only `0x3E` appears on I2C1, confirming this is the monochrome Waveshare LCD1602 I2C variant (backlight is hardwired on, no separate PCA9633/SN3193 RGB controller).
 - **Protocol Notes:**
   - Control byte `0x80` precedes a command byte.
   - Control byte `0x40` precedes character data bytes.
@@ -56,21 +56,21 @@ dtoverlay=tpm-slb9670
 - **Layout:** Two physical buttons mounted on a small front-panel daughterboard:
   - **Previous**
   - **Next**
-- **Case Legend:** *"hold either buttons to [select]"* — confirmed in `/opt/smartminer/sm.cfg`: short-press cycles pages, and holding either button for **`0.7 s`** (`hold_time = 0.7`) triggers select/confirm.
-- **Wiring (Verified live via `gpiomon`):** 3-wire connection to the GPIO header (**active-low** to common `GND`, use internal `PUD_UP` — falling edge on press, rising edge on release):
-  - **White** → Pin 8 (`GPIO14`) — **Previous**
-  - **Grey** → Pin 10 (`GPIO15`) — **Next**
-  - **Black** → Pin 14 (`GND`) — Common ground
+- **Case Legend:** *"hold either buttons to [select]"* (confirmed in `/opt/smartminer/sm.cfg`: short-press cycles pages, and holding either button for **`0.7 s`** (`hold_time = 0.7`) triggers select/confirm).
+- **Wiring (Verified live via `gpiomon`):** 3-wire connection to the GPIO header (**active-low** to common `GND`, use internal `PUD_UP`; falling edge on press, rising edge on release):
+  - **White** → Pin 8 (`GPIO14`): **Previous**
+  - **Grey** → Pin 10 (`GPIO15`): **Next**
+  - **Black** → Pin 14 (`GND`): Common ground
 - **Important UART Note:** `GPIO14` (`TXD`) and `GPIO15` (`RXD`) are the Raspberry Pi's default UART0 pins. The stock image masks `serial-getty@ttyAMA0.service` (`-> /dev/null`) and keeps `console=tty1` only in `cmdline.txt` (no `enable_uart=1`) so they remain free as regular GPIOs.
 
 ### 2.3 Waveshare USB TO RS485 (Internal)
 
 - **Markings:** `Waveshare USB TO RS485`
 - **Connection:** Internally wired to one of the Raspberry Pi's USB ports; RS485 terminals (`A+`, `B-`, `GND`) routed out for fieldbus/meter connection.
-- **Chipset:** **FTDI FT232R (`0403:6001` — `Future Technology Devices International, Ltd FT232 Serial (UART) IC`)** — confirmed via `lsusb`.
+- **Chipset:** **FTDI FT232R (`0403:6001`, `Future Technology Devices International, Ltd FT232 Serial (UART) IC`)**, confirmed via `lsusb`.
 - **Linux Device Path (Verified):** `/dev/ttyUSB0` via `/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_<serial>-if00-port0` (bind via `/dev/serial/by-id/...` for stability across reboots).
 - **Hardware Features:**
-  - Automatic hardware TX/RX direction control (zero-delay transceiver — no RTS toggling required in software).
+  - Automatic hardware TX/RX direction control (zero-delay transceiver, no RTS toggling required in software).
   - TVS / ESD surge protection and onboard `PWR`, `TXD`, `RXD` status LEDs.
   - Optional galvanic power/signal isolation depending on the specific Waveshare SKU.
 - **Original Role:** Polling an **Eastron SDM230** single-phase Modbus RTU generation meter (`9600` baud, Modbus address `1`, `5 s` interval) via OpenEnergyMonitor `emonhub` (`EmonHubMinimalModbusInterfacer`).
@@ -92,12 +92,12 @@ dtoverlay=tpm-slb9670
   - Exposes `/dev/tpm0` and `/dev/tpmrm0` (resource manager).
   - Install user-space tooling via `sudo apt install -y tpm2-tools` *(not pre-installed on stock Raspberry Pi OS; also installs `tpm-udev` and `libtss2-*`)*, giving you `tpm2_getrandom`, `tpm2_getcap`, and TPM-backed TLS/SSH/MQTT keys or LUKS key sealing.
 
-### 2.5 Power Supply — Mean Well IRM-30-5ST
+### 2.5 Power Supply: Mean Well IRM-30-5ST
 
 > **Mains Safety:** The IRM-30-5ST takes live AC mains (`85–305 V AC`) directly on its input screw terminals inside the DIN enclosure. Always disconnect and verify isolation before opening the case.
 
 - **Model:** **Mean Well IRM-30-5ST** (`-ST` = screw terminal block variant, fully potted 94V-0 enclosure)
-- **Output:** `5 V DC`, `6 A` (`30 W` continuous, non-adjustable, `±2.0%` tolerance, `80 mVp-p` max ripple) — ample headroom for any Raspberry Pi plus USB/GPIO peripherals.
+- **Output:** `5 V DC`, `6 A` (`30 W` continuous, non-adjustable, `±2.0%` tolerance, `80 mVp-p` max ripple), giving ample headroom for any Raspberry Pi plus USB/GPIO peripherals.
 - **Input:** `85–305 V AC` (`47–440 Hz`) or `120–430 V DC`, `~83%` typical efficiency, `< 0.1 W` no-load power consumption.
 - **Safety & Protection:** Class II (no FG/earth pin required), OVC III, `4 kVAC` I/P–O/P withstand voltage, auto-recovery overload/short-circuit/over-voltage protection, `-30 °C` to `+70 °C` operating range.
 
@@ -113,33 +113,33 @@ Every connected pin on the 40-pin Raspberry Pi header (Pins 27–40 are complete
 
 | Physical Pin | BCM GPIO | Function | Wire Color | Connected Peripheral | Notes |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | — | `3.3V` | Green | Waveshare LCD1602 | `VCC` (3.3 V rail) |
-| 2 | — | `5V` | — | *NC* | |
+| **1** | - | `3.3V` | Green | Waveshare LCD1602 | `VCC` (3.3 V rail) |
+| 2 | - | `5V` | - | *NC* | |
 | **3** | `GPIO2` | `I2C1 SDA` | Yellow | Waveshare LCD1602 | `SDA` |
-| **4** | — | `5V` | Red | Mean Well IRM-30-5ST | `PSU+` (direct 5 V feed) |
+| **4** | - | `5V` | Red | Mean Well IRM-30-5ST | `PSU+` (direct 5 V feed) |
 | **5** | `GPIO3` | `I2C1 SCL` | Blue | Waveshare LCD1602 | `SCL` |
-| **6** | — | `GND` | Black | Mean Well IRM-30-5ST | `PSU-` |
-| 7 | `GPIO4` | `GPIO` | — | *NC* | |
+| **6** | - | `GND` | Black | Mean Well IRM-30-5ST | `PSU-` |
+| 7 | `GPIO4` | `GPIO` | - | *NC* | |
 | **8** | `GPIO14` | `GPIO` *(UART0 TX)* | White | Button Daughterboard | **Previous** (active-low); keep UART disabled |
-| **9** | — | `GND` | Purple | Waveshare LCD1602 | `GND` |
+| **9** | - | `GND` | Purple | Waveshare LCD1602 | `GND` |
 | **10** | `GPIO15` | `GPIO` *(UART0 RX)* | Grey | Button Daughterboard | **Next** (active-low); keep UART disabled |
-| 11 | `GPIO17` | `GPIO` | — | *NC* | |
-| 12 | `GPIO18` | `GPIO` | — | *NC* | |
-| 13 | `GPIO27` | `GPIO` | — | *NC* | |
-| **14** | — | `GND` | Black | Button Daughterboard | Common ground for both buttons |
-| 15 | `GPIO22` | `GPIO` | — | *NC* | |
-| 16 | `GPIO23` | `GPIO` | — | *NC* | |
-| **17** | — | `3.3V` | *(Header)* | LetsTrust TPM | 2×5 plug-in block (Pins 17–26) |
+| 11 | `GPIO17` | `GPIO` | - | *NC* | |
+| 12 | `GPIO18` | `GPIO` | - | *NC* | |
+| 13 | `GPIO27` | `GPIO` | - | *NC* | |
+| **14** | - | `GND` | Black | Button Daughterboard | Common ground for both buttons |
+| 15 | `GPIO22` | `GPIO` | - | *NC* | |
+| 16 | `GPIO23` | `GPIO` | - | *NC* | |
+| **17** | - | `3.3V` | *(Header)* | LetsTrust TPM | 2×5 plug-in block (Pins 17–26) |
 | **18** | `GPIO24` | `GPIO` | *(Header)* | LetsTrust TPM | Reset (`RST`) |
 | **19** | `GPIO10` | `SPI0 MOSI` | *(Header)* | LetsTrust TPM | |
-| **20** | — | `GND` | *(Header)* | LetsTrust TPM | |
+| **20** | - | `GND` | *(Header)* | LetsTrust TPM | |
 | **21** | `GPIO9` | `SPI0 MISO` | *(Header)* | LetsTrust TPM | |
 | **22** | `GPIO25` | `GPIO` | *(Header)* | LetsTrust TPM | Interrupt (`PIRQ`) |
 | **23** | `GPIO11` | `SPI0 SCLK` | *(Header)* | LetsTrust TPM | |
 | **24** | `GPIO8` | `SPI0 CE0` | *(Header)* | LetsTrust TPM | Unused by TPM (passes through) |
-| **25** | — | `GND` | *(Header)* | LetsTrust TPM | |
+| **25** | - | `GND` | *(Header)* | LetsTrust TPM | |
 | **26** | `GPIO7` | `SPI0 CE1` | *(Header)* | LetsTrust TPM | TPM Chip Select |
-| 27–40 | — | — | — | *NC* | Completely free for expansion |
+| 27–40 | - | - | - | *NC* | Completely free for expansion |
 
 ---
 

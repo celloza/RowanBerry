@@ -1,14 +1,14 @@
 # RowanBerry
 
-Hardware documentation, reverse-engineering notes, and open-source repurposing toolkit for the **Rowan Energy SmartMiner** — a DIN-rail mounted Raspberry Pi 4 appliance left orphaned after the collapse of Rowan Energy.
+Hardware documentation, reverse-engineering notes, and open-source repurposing toolkit for the **Rowan Energy SmartMiner**, a DIN-rail mounted Raspberry Pi 4 appliance left orphaned after the collapse of Rowan Energy.
 
 ---
 
 ## Background
 
-**Rowan Energy** was a UK green-tech / Web3 startup that sold the **SmartMiner**, a DIN-rail IoT gateway installed alongside residential solar PV systems to read generation meters and mint `RWN` tokens. Following the exposure of an undisclosed `mintToken` backdoor in April 2025 and the company's subsequent collapse and token retirement in June 2025, the cloud backend is defunct — leaving behind well-packaged, DIN-rail Raspberry Pi hardware.
+**Rowan Energy** was a UK green-tech / Web3 startup that sold the **SmartMiner**, a DIN-rail IoT gateway installed alongside residential solar PV systems to read generation meters and mint `RWN` tokens. Following the exposure of an undisclosed `mintToken` backdoor in April 2025 and the company's subsequent collapse and token retirement in June 2025, the cloud backend is defunct, leaving behind well-packaged, DIN-rail Raspberry Pi hardware.
 
-- **Context / Post-mortem:** [The Rise and Fall of Rowan Energy — Fredrik Ahlgren (Substack)](https://frahlg.substack.com/p/the-rise-and-fall-of-rowan-energy)
+- **Context / Post-mortem:** [The Rise and Fall of Rowan Energy (Fredrik Ahlgren, Substack)](https://frahlg.substack.com/p/the-rise-and-fall-of-rowan-energy)
 
 Instead of letting these units become e-waste, this repository documents the hardware inside and how to repurpose it into a general-purpose local energy monitor, Modbus RTU bridge, or Home Assistant companion node.
 
@@ -35,7 +35,7 @@ cd rowanberry
 sudo ./install.sh
 ```
 
-Installing the starter LCD menu is optional — use **Next** (`GPIO15`) and **Previous** (`GPIO14`) on the front panel to cycle through Hostname, IP addresses, Wi-Fi SSID/signal, CPU/Temp, RAM/Disk, Uptime, a **Hardware** submenu (TPM chip/FW/live RNG & RS485 device/baud/state), and a **System Power** submenu (hold either button for `0.7 s` to select). You can customise or extend the menu in `build_menu()` inside [`app/rowanberry_ui.py`](app/rowanberry_ui.py).
+Installing the starter LCD menu is optional. Use **Next** (`GPIO15`) and **Previous** (`GPIO14`) on the front panel to cycle through Hostname, IP addresses, Wi-Fi SSID/signal, CPU/Temp, RAM/Disk, Uptime, a **Hardware** submenu (TPM chip/FW/live RNG & RS485 device/baud/state), and a **System Power** submenu (hold either button for `0.7 s` to select). You can customise or extend the menu in `build_menu()` inside [`app/rowanberry_ui.py`](app/rowanberry_ui.py).
 
 ---
 
@@ -47,8 +47,8 @@ Installing the starter LCD menu is optional — use **Next** (`GPIO15`) and **Pr
 | **Storage** | 16 GB microSD *(accessible under the side "authentic" sticker; stock RPi OS Bookworm 64-bit)* | microSD | `bootfs` & `rootfs` inspected |
 | **Display** | Waveshare LCD1602 I2C Module (monochrome AiP31068) | I2C1 (`0x3E` only) | Verified live |
 | **User Input** | 2× Front-panel push buttons (`Next` / `Previous`, hold `0.7 s` to select) | `GPIO14` = **Previous** (Pin 8), `GPIO15` = **Next** (Pin 10), active-low to `GND` (Pin 14) | Verified live |
-| **Fieldbus** | Waveshare USB TO RS485 *(internal — FTDI FT232R `0403:6001`)* | USB → RS485 (`/dev/ttyUSB0`, `A+` / `B-` / `GND`) | Verified live |
-| **Security** | LetsTrust TPM (`Letstrust.de` / `pi3g.com`) — Infineon SLB 9670 | GPIO SPI0 (`dtoverlay=tpm-slb9670` → `/dev/tpm0`, `/dev/tpmrm0`) | Verified live |
+| **Fieldbus** | Waveshare USB TO RS485 *(internal, FTDI FT232R `0403:6001`)* | USB → RS485 (`/dev/ttyUSB0`, `A+` / `B-` / `GND`) | Verified live |
+| **Security** | LetsTrust TPM (`Letstrust.de` / `pi3g.com`, Infineon SLB 9670) | GPIO SPI0 (`dtoverlay=tpm-slb9670` → `/dev/tpm0`, `/dev/tpmrm0`) | Verified live |
 | **Power Supply** | Mean Well IRM-30-5ST (`5 V / 6 A / 30 W`, `85–305 V AC`) | Screw terminals → GPIO Pin 4 (`5V`) / Pin 6 (`GND`) | Confirmed |
 
 ---
@@ -65,7 +65,7 @@ Installing the starter LCD menu is optional — use **Next** (`GPIO15`) and **Pr
 
 ### Why Keep the LetsTrust TPM 2.0?
 
-A standard Raspberry Pi has no hardware secret storage — anyone who pops out the microSD card (accessible under the side sticker on this enclosure) can read Wi-Fi passwords, SSH keys, and API tokens in plain text. The onboard **Infineon SLB 9670 TPM 2.0** gives you:
+A standard Raspberry Pi has no hardware secret storage: anyone who pops out the microSD card (accessible under the side sticker on this enclosure) can read Wi-Fi passwords, SSH keys, and API tokens in plain text. The onboard **Infineon SLB 9670 TPM 2.0** gives you:
 
 - **Unextractable device identity:** Generate mTLS, MQTT, or SSH keys inside the TPM silicon so the private key can never be copied off the SD card.
 - **Unattended encrypted storage:** Seal a LUKS key to the TPM (`systemd-cryptenroll --tpm2-device=auto`) so the Pi boots automatically after a power cut on *this* board, while remaining unreadable if the SD card is moved elsewhere.

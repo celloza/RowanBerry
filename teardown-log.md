@@ -1,24 +1,24 @@
-# RowanBerry — Teardown & Reverse-Engineering Log
+# RowanBerry: Teardown & Reverse-Engineering Log
 
 A chronological record of inspecting the Rowan SmartMiner hardware and stock SD card image. *(Note: Any device-specific secrets, Wi-Fi PSKs, API keys, or serial numbers discovered during inspection are intentionally omitted from this public log.)*
 
 ---
 
-## 2026-12-12 — Initial Hardware Inventory & `bootfs` Inspection
+## 2026-12-12: Initial Hardware Inventory & `bootfs` Inspection
 
 ### 1. External & Internal Visual Inspection
-- **Enclosure & SD Card Access:** The microSD card slot is accessible from the outside of the DIN enclosure by peeling off the silver *"authentic"* sticker (printed with a serial number) on the side of the case — full disassembly is not required just to swap/back up the SD card.
+- **Enclosure & SD Card Access:** The microSD card slot is accessible from the outside of the DIN enclosure by peeling off the silver *"authentic"* sticker (printed with a serial number) on the side of the case. Full disassembly is not required just to swap or back up the SD card.
 - **Compute:** Raspberry Pi with USB-C power port (Pi 4 or Pi 5; exact model revision still to be confirmed).
 - **Display:** `Waveshare LCD1602 I2C` module (16×2 character LCD, native I2C AiP31068 controller).
 - **Front-panel Controls:** Two tactile push buttons labeled **Next** and **Previous**, connected to Raspberry Pi GPIO pins. Case text notes: *"hold either buttons to [select]"*.
 - **RS485 Interface:** Internally connected `Waveshare USB TO RS485` module (USB-to-RS485 converter).
-- **Hardware Security Module:** Small 2×5 GPIO plug-in board silkscreened `Letstrust.de` and `pi3g.com` — identified as the **LetsTrust TPM** (Infineon OPTIGA™ TPM 2.0).
+- **Hardware Security Module:** Small 2×5 GPIO plug-in board silkscreened `Letstrust.de` and `pi3g.com`, identified as the **LetsTrust TPM** (Infineon OPTIGA™ TPM 2.0).
 - **Power Supply:** Internal **Mean Well IRM-30-5ST** (`5 V DC / 6 A / 30 W`, `85–305 V AC` screw-terminal encapsulated PSU, Class II / OVC III). Plenty of headroom for the Pi and peripherals.
 
 ### 2. SD Card Partition Layout
 Pulled the internal microSD card and connected it via a USB-SD card reader (`\\.\PHYSICALDRIVE1`, MBR, 16 GB):
 - **Partition 1 (`bootfs`):** `512 MB` FAT32 (`XINT13`)
-- **Partition 2 (`rootfs`):** `~3.01 GB` `ext4` (`PARTUUID=7788c428-02`) — notably not expanded to the full 16 GB card capacity.
+- **Partition 2 (`rootfs`):** `~3.01 GB` `ext4` (`PARTUUID=7788c428-02`), notably not expanded to the full 16 GB card capacity.
 
 > **Observation:** `issue.txt` and `cmdline.txt.orig` on `bootfs` returned unreadable/corrupted file handles on Windows, likely due to an unclean power-off. The SD card is being treated strictly **read-only** during inspection.
 
@@ -62,10 +62,10 @@ Key findings from the stock **Debian 12 (Bookworm) 64-bit** filesystem:
     - Plain-text config (`/opt/smartminer/sm.cfg`) reveals UI behavior: `16`-char width, `120 s` backlight timeout, `2 s` idle refresh rate, and **`0.7 s` button hold threshold** (`hold_time = 0.7`) for the *"hold either button to [select]"* action.
     - Included a captive-portal Wi-Fi setup mode (`hostapd` AP `RowanSmartMiner` at `192.168.97.1/24` + web UI on port `8080`).
   - **SD Card Longevity:** Uses **`log2ram`** (`log2ram.service`) to keep `/var/log` in RAM and minimize microSD write wear.
-  - **UART0 Masked:** `/etc/systemd/system/serial-getty@ttyAMA0.service -> /dev/null` — explicitly disables serial console so `GPIO14`/`GPIO15` remain free for the front-panel buttons.
+  - **UART0 Masked:** `/etc/systemd/system/serial-getty@ttyAMA0.service -> /dev/null`, which explicitly disables serial console so `GPIO14`/`GPIO15` remain free for the front-panel buttons.
   - **Kernel Modules:** `i2c-dev` loaded via `/etc/modules`.
   - **Installed Python Hardware Stack:** `python3-smbus`, `python3-smbus2`, `python3-gpiozero`, `python3-lgpio`, `python3-libgpiod`, `python3-pymodbus`, `python3-serial`, `i2c-tools`.
-  - **WireGuard & TPM:** WireGuard keys were generated directly via `wg genkey` (`generate-vpn-files.sh`), and `tpm2-tools` was not installed via `apt` — meaning the LetsTrust SLB 9670 TPM is completely free to repurpose on a fresh OS.
+  - **WireGuard & TPM:** WireGuard keys were generated directly via `wg genkey` (`generate-vpn-files.sh`), and `tpm2-tools` was not installed via `apt`, meaning the LetsTrust SLB 9670 TPM is completely free to repurpose on a fresh OS.
 
 ### 6. Live Hardware Verification (Fresh Raspberry Pi OS Lite 64-bit)
 - **SBC Confirmed:** `Raspberry Pi 4 Model B Rev 1.5` (**4 GB RAM**).
@@ -73,7 +73,7 @@ Key findings from the stock **Debian 12 (Bookworm) 64-bit** filesystem:
 - **LetsTrust TPM 2.0 Confirmed:** `/dev/tpm0` and `/dev/tpmrm0` both enumerate cleanly via `dtoverlay=tpm-slb9670`.
 - **USB-RS485 Confirmed:** `0403:6001 Future Technology Devices International, Ltd FT232 Serial (UART) IC` (FTDI FT232R), exposed as `/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_<serial>-if00-port0 -> ../../ttyUSB0`.
 - **Gotchas caught for `HOWTO.md`:**
-  - `dtparam=i2c_arm=on` alone isn't enough for `/dev/i2c-1` — the `i2c-dev` kernel module must also be loaded (`sudo modprobe i2c-dev` / `sudo raspi-config nonint do_i2c 0`).
+  - `dtparam=i2c_arm=on` alone isn't enough for `/dev/i2c-1`: the `i2c-dev` kernel module must also be loaded (`sudo modprobe i2c-dev` / `sudo raspi-config nonint do_i2c 0`).
   - Newer Raspberry Pi OS ships **`libgpiod v2`** (`v2.2.1`), where `gpiomon` requires `-c gpiochip0` instead of a positional chip argument (`gpiomon -c gpiochip0 --bias=pull-up 14 15`).
 - **Front-Panel Buttons Confirmed (`gpiomon -c gpiochip0 --bias=pull-up 14 15`):** Active-low (falling edge on press, rising edge on release):
   - **`GPIO15`** (Pin 10, Grey) = **Next**
